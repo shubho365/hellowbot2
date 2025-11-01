@@ -19,6 +19,7 @@ import {
 } from "@/components/ai-elements/prompt-input";
 import { Response } from "@/components/ai-elements/response";
 import { Loader } from "@/components/ai-elements/loader";
+import { AudioRecorderButton } from "@/components/ai-elements/audio-recorder-button";
 
 export default function hellowbot() {
   const [input, setInput] = useState("");
@@ -28,6 +29,11 @@ export default function hellowbot() {
     if(!message.text) return;
     sendMessage({ text: message.text });
     setInput("");
+  };
+
+  const handleAudioTranscription = (text: string) => {
+    // Set the input with the translated text
+    setInput(text);
   };
    
   return (
@@ -74,7 +80,10 @@ export default function hellowbot() {
           </PromptInputBody>
           <PromptInputFooter>
             <PromptInputTools>
-              {/* Model Selector, web search icon etc could be added here  */}
+              <AudioRecorderButton 
+                onTranscriptionComplete={handleAudioTranscription}
+                disabled={status === "submitted" || status === "streaming"}
+              />
             </PromptInputTools>
             <PromptInputSubmit />
           </PromptInputFooter>
