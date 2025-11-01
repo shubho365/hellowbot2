@@ -3,10 +3,10 @@
 Before running the project, configure the required environment variables and dependencies.
 
 ### 1. Create local environment file
-Copy the sample environment file and set the required API key(s):
+Copy the example environment file and set the required API key(s):
 
 ```bash
-cp .env.sample .env.local
+cp .env.example .env.local
 # then open .env.local and set the required API_KEY and other credentials
 ```
 
