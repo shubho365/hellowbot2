@@ -9,10 +9,11 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@ai-sdk/openai": "^2.0.59",
+    "@ai-sdk/google": "^2.0.26",
     "@ai-sdk/react": "^2.0.86",
     "@clerk/nextjs": "^6.34.1",
     "@hookform/resolvers": "^5.2.2",
+    "@langchain/core": "^1.0.2",
     "@langchain/textsplitters": "^1.0.0",
     "@neondatabase/serverless": "^1.0.2",
     "@radix-ui/react-accordion": "^1.2.12",

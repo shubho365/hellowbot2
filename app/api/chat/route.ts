@@ -7,7 +7,7 @@ import {
   UIDataTypes,
   stepCountIs,
 } from "ai";
-import { openai } from "@ai-sdk/openai";
+import { google } from "@ai-sdk/google";
 import { z } from "zod";
 import { searchDocuments } from "@/lib/search";
 
@@ -45,8 +45,11 @@ export async function POST(req: Request) {
   try {
     const { messages }: { messages: ChatMessage[] } = await req.json();
 
+    // Use model from environment variable or default to gemini-2.0-flash
+    const modelName = process.env.GEMINI_MODEL || "gemini-2.0-flash";
+
     const result = streamText({
-      model: openai("gpt-4o-mini"),
+      model: google(modelName),
       messages: convertToModelMessages(messages),
       tools,
       system: `You are a helpful assistant with access to a knowledge base. 

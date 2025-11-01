@@ -1,5 +1,29 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Features
+
+- **AI Chat Interface** powered by Google Gemini
+- **Knowledge Base Search** with semantic embeddings
+- **Document Upload** and chunking capabilities
+- **Real-time Streaming** responses
+
+## Environment Variables
+
+Create a `.env.local` file in the root directory with the following variables:
+
+```bash
+# Google AI API Key (for Gemini)
+# Get your API key from: https://aistudio.google.com/app/apikey
+GOOGLE_GENERATIVE_AI_API_KEY=your_api_key_here
+
+# Database configuration
+NEON_DATABASE_URL=your_database_url_here
+
+# Clerk authentication
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
+CLERK_SECRET_KEY=your_clerk_secret_key
+```
+
 ## Getting Started
 
 First, run the development server:
