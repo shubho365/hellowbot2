@@ -23,16 +23,49 @@ export function AudioRecorderButton({
   } = useAudioRecorder();
 
   const [isTranslating, setIsTranslating] = useState(false);
+  const [recordingStartTime, setRecordingStartTime] = useState<number | null>(null);
 
   const handleToggleRecording = useCallback(async () => {
     if (isRecording) {
+      // Check minimum recording duration
+      const recordingDuration = recordingStartTime 
+        ? Date.now() - recordingStartTime 
+        : 0;
+      
+      if (recordingDuration < 1000) {
+        toast.error("Recording too short. Please speak for at least 1 second.");
+        await stopRecording(); // Stop anyway to reset state
+        setRecordingStartTime(null);
+        return;
+      }
+
       // Stop recording and translate
       const audioBlob = await stopRecording();
+      setRecordingStartTime(null);
 
       if (!audioBlob) {
         toast.error("Failed to capture audio");
         return;
       }
+
+      // Check blob size
+      if (audioBlob.size < 100) {
+        toast.error("Recording is empty or too short. Please try again.");
+        return;
+      }
+
+      console.log(`Audio blob size: ${audioBlob.size} bytes`);
+      
+      // Save audio locally for debugging
+      const audioUrl = URL.createObjectURL(audioBlob);
+      const a = document.createElement('a');
+      a.href = audioUrl;
+      a.download = `recording-${Date.now()}.webm`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(audioUrl);
+      console.log("Audio saved to downloads");
 
       setIsTranslating(true);
 
@@ -52,11 +85,13 @@ export function AudioRecorderButton({
         });
 
         if (!response.ok) {
-          const errorData = await response.json();
+          const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+          console.error("Translation failed:", errorData);
           throw new Error(errorData.error || "Translation failed");
         }
 
         const data = await response.json();
+        console.log("Translation successful:", data);
 
         if (data.text) {
           onTranscriptionComplete(data.text);
@@ -77,9 +112,10 @@ export function AudioRecorderButton({
     } else {
       // Start recording
       await startRecording();
+      setRecordingStartTime(Date.now());
       toast.info("Recording... Click again to stop and translate");
     }
-  }, [isRecording, startRecording, stopRecording, onTranscriptionComplete]);
+  }, [isRecording, startRecording, stopRecording, onTranscriptionComplete, recordingStartTime]);
 
   // Show error toast if recording error occurs
   if (recordingError) {
