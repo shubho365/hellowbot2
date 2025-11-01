@@ -41,14 +41,19 @@ def index():
 @app.route('/translate', methods=['POST'])
 def translate_audio():
     if 'audio' not in request.files:
+        print("ERROR: No audio file in request")
         return jsonify({'error': 'No audio file provided'}), 400
     
     file = request.files['audio']
     
     if file.filename == '':
+        print("ERROR: Empty filename")
         return jsonify({'error': 'No file selected'}), 400
     
+    print(f"Received file: {file.filename}, content_type: {file.content_type}")
+    
     if not allowed_file(file.filename):
+        print(f"ERROR: Invalid file type: {file.filename}")
         return jsonify({'error': 'Invalid file type. Allowed types: mp3, wav, ogg, flac, m4a, webm, mp4'}), 400
     
     try:
@@ -57,6 +62,14 @@ def translate_audio():
         filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
         file.save(filepath)
         
+        # Also save a debug copy with timestamp
+        import time
+        debug_filename = f"debug_{int(time.time())}_{filename}"
+        debug_filepath = os.path.join(app.config['UPLOAD_FOLDER'], debug_filename)
+        import shutil
+        shutil.copy(filepath, debug_filepath)
+        print(f"Debug copy saved: {debug_filepath}")
+        
         # Check file size
         file_size = os.path.getsize(filepath)
         print(f"Processing audio file: {filename}")
@@ -64,16 +77,23 @@ def translate_audio():
         print(f"File size: {file_size} bytes")
         
         if file_size < 1000:
+            print(f"ERROR: File too small ({file_size} bytes < 1000 bytes minimum)")
             os.remove(filepath)
             return jsonify({'error': 'Audio file is too small or empty. Please record longer audio.'}), 400
         
         # Transcribe and translate to English
         # Use language parameter to help with detection if needed
+        print("Starting transcription...")
         result = model.transcribe(
             filepath, 
             task="translate",
             language=None,  # Auto-detect language
-            verbose=True
+            fp16=False,  # Use FP32 for better compatibility
+            verbose=True,
+            temperature=0.0,  # More deterministic
+            compression_ratio_threshold=2.4,
+            logprob_threshold=-1.0,
+            no_speech_threshold=0.6,  # Lower threshold to detect quieter speech
         )
         
         translation_text = result['text'].strip()
@@ -82,12 +102,33 @@ def translate_audio():
         print(f"Translation result: '{translation_text}'")
         print(f"Detected language: {detected_language}")
         
-        # Clean up temporary file
+        # If no text detected with translation, try transcription only
+        if not translation_text:
+            print("No translation detected, trying transcription only...")
+            result = model.transcribe(
+                filepath,
+                task="transcribe",
+                language=None,
+                fp16=False,
+                verbose=True,
+                temperature=0.0,
+                no_speech_threshold=0.6,
+            )
+            translation_text = result['text'].strip()
+            detected_language = result.get('language', 'unknown')
+            print(f"Transcription result: '{translation_text}'")
+            print(f"Detected language: {detected_language}")
+            
+            # If we got transcription but it's not English, inform user
+            if translation_text and detected_language != 'en':
+                print(f"Warning: Transcribed in {detected_language}, but translation failed")
+        
+        # Clean up temporary file (keep debug copy)
         os.remove(filepath)
         
         if not translation_text:
             return jsonify({
-                'error': 'No speech detected in audio. Please speak clearly and try again.'
+                'error': 'No speech detected in audio. Please:\n1. Speak louder and closer to the microphone\n2. Check microphone settings\n3. Try recording for 3-5 seconds\n4. Ensure you\'re speaking, not just background noise'
             }), 400
         
         return jsonify({
