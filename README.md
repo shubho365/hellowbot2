@@ -23,3 +23,9 @@ npx drizzle-kit migrate
 ```
 
 Now the project should be ready to run. See project scripts (package.json) for available start/dev commands.
+
+or simple do 
+
+``` bash 
+npm run dev
+```
